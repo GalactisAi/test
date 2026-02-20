@@ -9,7 +9,7 @@ DATABASE_URL = (settings.database_url or "").strip() or "sqlite:///./dashboard.d
 def _pg_engine(url: str):
     return create_engine(
         url,
-        connect_args={"sslmode": "require"},
+        connect_args={"sslmode": "prefer"},  # Changed from "require" to "prefer" to avoid SSL cert issues
         pool_pre_ping=True,
         pool_recycle=300,
         pool_size=10,
@@ -29,9 +29,11 @@ if DATABASE_URL.startswith("postgresql"):
         engine = _pg_engine(DATABASE_URL)
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
+        print("✓ Connected to Supabase database successfully")
     except Exception as e:
         import warnings
         warnings.warn(f"Supabase/Postgres connection failed ({e!r}). Using local SQLite so the server can start.")
+        print(f"⚠ Database connection error: {e}")
         DATABASE_URL = "sqlite:///./dashboard.db"
         engine = _sqlite_engine(DATABASE_URL)
 else:

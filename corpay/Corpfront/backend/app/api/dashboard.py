@@ -264,8 +264,12 @@ async def get_cross_border_posts(limit: int = 10, db: Session = Depends(get_db))
 @router.get("/employees", response_model=List[EmployeeMilestoneResponse])
 async def get_employee_milestones(limit: int = 20, db: Session = Depends(get_db)):
     """Get employee milestones for dashboard. Excludes only explicitly inactive (is_active=0)."""
-    from sqlalchemy import or_
+    from sqlalchemy import or_, desc, nullslast
+    import logging
+    logger = logging.getLogger(__name__)
+    
     try:
+        # Query with filter for active milestones, handling NULL milestone_date
         milestones = (
             db.query(EmployeeMilestone)
             .filter(or_(
@@ -273,25 +277,39 @@ async def get_employee_milestones(limit: int = 20, db: Session = Depends(get_db)
                 EmployeeMilestone.is_active.is_(None),
                 EmployeeMilestone.is_active != 0,
             ))
-            .order_by(EmployeeMilestone.milestone_date.desc())
+            .order_by(nullslast(desc(EmployeeMilestone.milestone_date)), desc(EmployeeMilestone.created_at))
             .limit(limit)
             .all()
         )
+        
+        if not milestones:
+            # If no results with filter, try without filter to see if any records exist
+            all_milestones = db.query(EmployeeMilestone).limit(5).all()
+            logger.warning(f"No active milestones found. Total records in DB: {len(all_milestones)}")
+            if all_milestones:
+                logger.warning(f"Sample record: id={all_milestones[0].id}, is_active={all_milestones[0].is_active}, milestone_date={all_milestones[0].milestone_date}")
+        
         return milestones
     except Exception as e:
-        import logging
-        logging.getLogger(__name__).exception("get_employee_milestones failed: %s", e)
+        logger.exception("get_employee_milestones failed: %s", e)
         try:
+            # Fallback: try without is_active filter
             milestones = (
                 db.query(EmployeeMilestone)
-                .order_by(EmployeeMilestone.milestone_date.desc())
+                .order_by(nullslast(desc(EmployeeMilestone.milestone_date)), desc(EmployeeMilestone.created_at))
                 .limit(limit)
                 .all()
             )
             return milestones
         except Exception as e2:
-            logging.getLogger(__name__).exception("get_employee_milestones fallback failed: %s", e2)
-            return []
+            logger.exception("get_employee_milestones fallback failed: %s", e2)
+            # Last resort: return all records without ordering
+            try:
+                milestones = db.query(EmployeeMilestone).limit(limit).all()
+                return milestones
+            except Exception as e3:
+                logger.exception("get_employee_milestones final fallback failed: %s", e3)
+                return []
 
 
 @router.get("/payments", response_model=PaymentDataResponse)

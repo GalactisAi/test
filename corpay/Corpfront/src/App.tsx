@@ -545,7 +545,7 @@ export default function App() {
               if (String(emp.avatar_path).startsWith('http://') || String(emp.avatar_path).startsWith('https://')) {
                 avatarUrl = emp.avatar_path;
               } else {
-                const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8002';
+                const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
                 avatarUrl = `${API_BASE_URL.replace(/\/$/, '')}/uploads/${(emp.avatar_path as string).replace(/^\/+/, '')}`;
               }
             }
@@ -912,7 +912,7 @@ export default function App() {
               if (String(emp.avatar_path).startsWith('http://') || String(emp.avatar_path).startsWith('https://')) {
                 avatarUrl = emp.avatar_path;
               } else {
-                const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8002';
+                const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
                 avatarUrl = `${API_BASE_URL.replace(/\/$/, '')}/uploads/${String(emp.avatar_path).replace(/^\/+/, '')}`;
               }
             }
